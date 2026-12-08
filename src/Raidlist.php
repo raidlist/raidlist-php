@@ -5,7 +5,7 @@
  * Docs: https://raidlist.eu/docs
  *
  *   $raidlist = new Raidlist\Raidlist(server: 'srv_…', secret: getenv('RAIDLIST_SECRET'));
- *   echo $raidlist->widget($userId, lang: 'de');                                   // vote page
+ *   echo $raidlist->widget($userId, lang: 'de', theme: 'dark');                     // vote page
  *   $raidlist->pingback(fn (string $account, string $voteId, array $vote) => giveVotePoints($account)); // pingback.php
  */
 
@@ -61,18 +61,19 @@ final class Raidlist
             : [200, json_encode(['ticket' => $this->ticket($account)], JSON_THROW_ON_ERROR)];
     }
 
-    /** HTML for the vote page: web component plus an iframe for browsers without JavaScript. */
-    public function widget(string|int $account, string $lang = 'en'): string
+    /** HTML for the vote page: web component plus an iframe for browsers without JavaScript. Theme: light, dark or auto (the player's system setting). */
+    public function widget(string|int $account, string $lang = 'en', string $theme = 'auto'): string
     {
         $lang = $lang === 'de' ? 'de' : 'en';
+        $theme = in_array($theme, ['light', 'dark'], true) ? $theme : null;
         $ticket = $this->ticket($account);
         $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $base = rtrim($this->base, '/');
-        $src = $base.'/v1/frame?ticket='.rawurlencode($ticket).'&lang='.$lang;
+        $src = $base.'/v1/frame?ticket='.rawurlencode($ticket).'&lang='.$lang.($theme === null ? '' : '&theme='.$theme);
         $title = $lang === 'de' ? 'Für diesen Server voten' : 'Vote for this server';
 
         return '<script src="'.$e($this->widgetUrl).'" async></script>'
-            .'<raidlist-vote ticket="'.$e($ticket).'" lang="'.$lang.'"'.($base === 'https://api.raidlist.eu' ? '' : ' base="'.$e($base).'"').'>'
+            .'<raidlist-vote ticket="'.$e($ticket).'" lang="'.$lang.'"'.($theme === null ? '' : ' theme="'.$theme.'"').($base === 'https://api.raidlist.eu' ? '' : ' base="'.$e($base).'"').'>'
             .'<noscript><iframe src="'.$e($src).'" title="'.$e($title).'" sandbox="'.self::SANDBOX.'" style="display:block;width:100%;border:0;height:190px"></iframe></noscript>'
             .'</raidlist-vote>';
     }

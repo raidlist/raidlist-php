@@ -17,7 +17,7 @@ $raidlist = new Raidlist\Raidlist(server: 'srv_…', secret: getenv('RAIDLIST_SE
 ## Vote page
 
 ```php
-echo $raidlist->widget($user->id, lang: 'de'); // bot check, cooldown and result all happen inside the Raidlist frame
+echo $raidlist->widget($user->id, lang: 'de', theme: 'dark'); // theme: light, dark or auto (default); bot check, cooldown and result all happen inside the Raidlist frame
 ```
 
 ## React, Vue or plain HTML frontend
