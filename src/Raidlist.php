@@ -6,6 +6,7 @@
  *
  *   $raidlist = new Raidlist\Raidlist(server: 'srv_…', secret: getenv('RAIDLIST_SECRET'));
  *   echo $raidlist->widget($userId, lang: 'de', theme: 'dark');                     // vote page
+ *   $raidlist->voteRedirect($userId);  // vote.php for your own button: <a href="/vote.php">Vote</a>
  *   $raidlist->pingback(fn (string $account, string $voteId, array $vote) => giveVotePoints($account)); // pingback.php
  */
 
@@ -59,6 +60,43 @@ final class Raidlist
         return $account === null || $account === ''
             ? [401, '{"error":"not_signed_in"}']
             : [200, json_encode(['ticket' => $this->ticket($account)], JSON_THROW_ON_ERROR)];
+    }
+
+    /** Raidlist vote page for one player (your own button or link opens it as popup or tab). Theme: light, dark or auto. */
+    public function voteUrl(string|int $account, string $lang = 'en', string $theme = 'auto'): string
+    {
+        $lang = $lang === 'de' ? 'de' : 'en';
+
+        return rtrim($this->base, '/').'/v1/vote?ticket='.rawurlencode($this->ticket($account)).'&lang='.$lang
+            .(in_array($theme, ['light', 'dark'], true) ? '&theme='.$theme : '');
+    }
+
+    /**
+     * Answers the current request with a redirect to the Raidlist vote page for the signed-in player: the target of your own
+     * vote button or link. Takes lang and theme from the query (?lang=de). Not signed in: redirect to $login, else 401.
+     */
+    public function voteRedirect(int|string|null $account, ?string $login = null): void
+    {
+        [$status, $location] = $this->voteResponse($account, (string) ($_GET['lang'] ?? 'en'), (string) ($_GET['theme'] ?? 'auto'), $login);
+        http_response_code($status);
+        header('Cache-Control: no-store, private');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        if ($location !== null) {
+            header('Location: '.$location);
+        } else {
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Please sign in to vote.';
+        }
+    }
+
+    /** @return array{0: int, 1: string|null} HTTP status and redirect target of voteRedirect() */
+    public function voteResponse(int|string|null $account, string $lang = 'en', string $theme = 'auto', ?string $login = null): array
+    {
+        if ($account === null || $account === '') {
+            return $login === null ? [401, null] : [302, $login];
+        }
+
+        return [302, $this->voteUrl($account, $lang, $theme)];
     }
 
     /** HTML for the vote page: web component plus an iframe for browsers without JavaScript. Theme: light, dark or auto (the player's system setting). */

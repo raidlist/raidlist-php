@@ -39,7 +39,7 @@ $raidlist->pingback(fn (string $account, string $voteId, array $vote) => giveVot
 
 - Checks the `Raidlist-Signature` header (401 if wrong) and answers the request itself.
 - Calls your function once per `vote_id`, only for `counted` votes. `pingback($reward, rewardDiscounted: true)` also rewards `discounted` ones.
-- Duplicates are remembered as marker files in `sys_get_temp_dir()/raidlist-votes` (option `seenDir`). A unique index on `vote_id` in your own table is still a good idea.
+- Duplicates are remembered as marker files in `sys_get_temp_dir()/raidlist-votes` (option `seenDir`). **More than one web server, or a temp folder that gets cleared?** Point `seenDir` at shared, persistent storage, or a retried pingback can reward twice. A unique index on `vote_id` in your own table is the safest guard.
 - If your function throws, the answer is 500 and Raidlist retries later.
 
 Framework with its own request/response objects? `[$status, $json] = $raidlist->handle($rawBody, $signatureHeader, $reward);`
